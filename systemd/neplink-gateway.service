@@ -1,0 +1,14 @@
+[Unit]
+Description=NepLink Raspberry Pi SOS Gateway
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/pi/neplink_gateway
+EnvironmentFile=/home/pi/neplink_gateway/.env
+ExecStart=/home/pi/neplink_gateway/.venv/bin/python -m src.main
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
