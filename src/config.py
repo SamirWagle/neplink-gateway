@@ -43,6 +43,10 @@ class Config:
     gsm_baud: int
     emergency_phone: str
     sms_retry_count: int
+    broadcast_enabled: bool
+    admin_token: str
+    ble_peripheral_enabled: bool
+    ble_local_name: str
 
     @classmethod
     def load(cls) -> "Config":
@@ -58,6 +62,10 @@ class Config:
             gsm_baud=_int(os.getenv("GSM_BAUD"), 115200),
             emergency_phone=os.getenv("EMERGENCY_PHONE", "+977XXXXXXXXXX"),
             sms_retry_count=_int(os.getenv("SMS_RETRY_COUNT"), 2),
+            broadcast_enabled=_bool(os.getenv("BROADCAST_ENABLED"), True),
+            admin_token=os.getenv("ADMIN_TOKEN", "").strip(),
+            ble_peripheral_enabled=_bool(os.getenv("BLE_PERIPHERAL_ENABLED"), False),
+            ble_local_name=os.getenv("BLE_LOCAL_NAME", "NepLink-PiGW"),
         )
 
 

@@ -88,3 +88,33 @@ class SimulateSOSRequest(BaseModel):
     battery: Optional[int] = None
     sender: Optional[str] = None
     timestamp: Optional[str] = None
+
+
+BROADCAST_MAX_TEXT_LEN = 280
+
+
+class BroadcastIn(BaseModel):
+    """Admin-posted broadcast addressed to every phone in vicinity."""
+
+    text: str = Field(..., description="Body of the broadcast (max 280 chars)")
+    sender: Optional[str] = Field(None, description="Display name of the sender")
+    urgency: Optional[str] = Field(
+        None,
+        description="One of CRITICAL/URGENT/STABLE/INFO (defaults to INFO)",
+    )
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def _validate_text(cls, v):
+        s = "" if v is None else str(v).strip()
+        if not s:
+            raise ValueError("text must be a non-empty string")
+        return s if len(s) <= BROADCAST_MAX_TEXT_LEN else s[:BROADCAST_MAX_TEXT_LEN]
+
+    @field_validator("urgency", mode="before")
+    @classmethod
+    def _normalize_urgency(cls, v):
+        if v is None or str(v).strip() == "":
+            return "INFO"
+        u = str(v).strip().upper()
+        return u if u in VALID_URGENCIES else "INFO"

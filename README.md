@@ -86,6 +86,38 @@ curl http://localhost:8080/status
 curl http://localhost:8080/incidents
 curl http://localhost:8080/sms-events
 curl http://localhost:8080/incidents/sos-001
+curl http://localhost:8080/broadcasts
+```
+
+## 7a. Push a broadcast to every phone in vicinity
+
+The Pi can announce trail-wide messages — those reach every phone over
+two paths in parallel:
+
+- **HTTP poll**: phones on the same WiFi as the Pi poll `/broadcasts`
+  every 10 seconds and surface new messages in the chat log.
+- **BLE notify** (optional): if `BLE_PERIPHERAL_ENABLED=true`, the Pi
+  advertises the NepLink mesh service so phones in BLE range discover
+  the Pi as just another mesh peer and receive announcements via Notify.
+
+Send one:
+
+```bash
+bash scripts/send_broadcast.sh "Trail closed past Lama Hotel"
+bash scripts/send_broadcast.sh "Storm incoming — return to base" URGENT
+
+# Or via curl:
+curl -X POST http://localhost:8080/broadcasts \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer your-admin-token' \
+  -d '{"text":"Trail clear","sender":"Basecamp","urgency":"INFO"}'
+```
+
+Phones in range will display:
+
+```
+📢 NepLink Gateway · INFO
+Trail closed past Lama Hotel
 ```
 
 ## 8. Android team instructions

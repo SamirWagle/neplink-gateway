@@ -5,6 +5,7 @@ Wires together:
   - SOS parser
   - SMS gateway
   - BitChat bridge (simulation / stdin / placeholder real BLE)
+  - BLE peripheral (Pi joins the NepLink mesh as another peer)
   - FastAPI server
 """
 
@@ -15,6 +16,7 @@ from typing import Any
 import uvicorn
 
 from .api_server import build_app
+from .ble_peripheral import BlePeripheral
 from .bitchat_bridge import StdinBridge
 from .config import CONFIG
 from .logger import get_logger, log_event
@@ -99,10 +101,13 @@ def _make_processor(storage: Storage):
 def main() -> None:
     log.info("[neplink] starting gateway id=%s", CONFIG.gateway_id)
     log.info(
-        "[neplink] simulation_mode=%s stdin_mode=%s gsm_enabled=%s",
+        "[neplink] simulation_mode=%s stdin_mode=%s gsm_enabled=%s "
+        "broadcasts=%s ble_peripheral=%s",
         CONFIG.simulation_mode,
         CONFIG.stdin_mode,
         CONFIG.gsm_enabled,
+        CONFIG.broadcast_enabled,
+        CONFIG.ble_peripheral_enabled,
     )
 
     storage = Storage(CONFIG.db_path)
@@ -113,7 +118,10 @@ def main() -> None:
     if CONFIG.stdin_mode:
         StdinBridge(process_message).start()
 
-    app = build_app(storage, process_message)
+    ble_peer = BlePeripheral(process_message)
+    ble_peer.start()
+
+    app = build_app(storage, process_message, ble_peer=ble_peer)
 
     uvicorn.run(app, host=CONFIG.api_host, port=CONFIG.api_port, log_level="info")
 

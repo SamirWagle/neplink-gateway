@@ -81,6 +81,23 @@ class Storage:
                 )
                 """
             )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS broadcasts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    msg_id TEXT UNIQUE NOT NULL,
+                    text TEXT NOT NULL,
+                    sender TEXT,
+                    urgency TEXT,
+                    created_at TEXT NOT NULL,
+                    created_ts INTEGER NOT NULL
+                )
+                """
+            )
+            cur.execute(
+                "CREATE INDEX IF NOT EXISTS idx_broadcasts_created_ts "
+                "ON broadcasts (created_ts)"
+            )
 
     # ---------- incidents ----------
 
@@ -200,6 +217,58 @@ class Storage:
             "sms_simulated": sms_counts.get("simulated", 0),
             "duplicates": self.count_events_by_type("duplicate_sos"),
         }
+
+    # ---------- broadcasts ----------
+
+    def save_broadcast(
+        self,
+        msg_id: str,
+        text: str,
+        sender: Optional[str],
+        urgency: str,
+    ) -> dict[str, Any]:
+        """Insert a new broadcast and return the stored row."""
+        created_ts = int(datetime.now(timezone.utc).timestamp())
+        created_at = _utcnow_iso()
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO broadcasts (msg_id, text, sender, urgency, created_at, created_ts)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (msg_id, text, sender, urgency, created_at, created_ts),
+            )
+            cur.execute("SELECT * FROM broadcasts WHERE msg_id = ?", (msg_id,))
+            row = cur.fetchone()
+            return dict(row) if row else {}
+
+    def list_broadcasts(
+        self,
+        since_ts: int = 0,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        """Return broadcasts with created_ts strictly greater than since_ts.
+
+        Phones poll this with ``since=<last seen ts>`` to receive only new
+        announcements.
+        """
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT * FROM broadcasts
+                WHERE created_ts > ?
+                ORDER BY created_ts ASC
+                LIMIT ?
+                """,
+                (since_ts, limit),
+            )
+            return [dict(r) for r in cur.fetchall()]
+
+    def latest_broadcast_ts(self) -> int:
+        with self._cursor() as cur:
+            cur.execute("SELECT MAX(created_ts) AS ts FROM broadcasts")
+            row = cur.fetchone()
+            return int(row["ts"]) if row and row["ts"] is not None else 0
 
     def healthcheck(self) -> bool:
         try:
