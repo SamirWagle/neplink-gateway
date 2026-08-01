@@ -6,6 +6,7 @@ import time
 from typing import Any, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 
 from .ble_peripheral import (
     BlePeripheral,
@@ -35,6 +36,20 @@ def build_app(
     notify BLE-connected phones.
     """
     app = FastAPI(title="NepLink Gateway", version="0.1.0")
+
+    # CORS — allow the browser web app (separate dev origin) to call this API.
+    # Origins come from CORS_ORIGINS (comma-separated); "*" is dev-only.
+    origins = [o.strip() for o in CONFIG.cors_origins.split(",") if o.strip()]
+    allow_all = "*" in origins
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"] if allow_all else origins,
+        # Credentials cannot be combined with the "*" wildcard per the CORS spec.
+        allow_credentials=not allow_all,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
     started_at = time.time()
 
     def require_admin(authorization: str | None = Header(default=None)) -> None:

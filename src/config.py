@@ -47,6 +47,9 @@ class Config:
     admin_token: str
     ble_peripheral_enabled: bool
     ble_local_name: str
+    # CORS origins for the browser web app. Comma-separated; "*" allows any
+    # (dev only). e.g. "http://localhost:5173,https://neplink.example".
+    cors_origins: str
 
     @classmethod
     def load(cls) -> "Config":
@@ -66,6 +69,7 @@ class Config:
             admin_token=os.getenv("ADMIN_TOKEN", "").strip(),
             ble_peripheral_enabled=_bool(os.getenv("BLE_PERIPHERAL_ENABLED"), False),
             ble_local_name=os.getenv("BLE_LOCAL_NAME", "NepLink-PiGW"),
+            cors_origins=os.getenv("CORS_ORIGINS", "*"),
         )
 
 
